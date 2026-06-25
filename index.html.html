@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Family Household Budget Ecosystem</title>
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --primary: #00b0ff;
+            --text: #2c3e50;
+            --fixed-bill: #e74c3c;
+            --savings: #2ecc71;
+            --mother-color: #9b59b6;
+            --hubby-color: #e67e22;
+            --warning: #f39c12;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+        }
+        
+        /* Header Area */
+        .header-area {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            background: white;
+            padding: 15px 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+        }
+        .header-area h1 { margin: 0; font-size: 24px; color: #1a252f; }
+
+        /* Notification Bell */
+        .bell-btn {
+            background: #2c3e50; color: white; border: none; padding: 10px 18px;
+            font-size: 16px; font-weight: bold; border-radius: 30px; cursor: pointer;
+            display: flex; align-items: center; gap: 8px; position: relative; transition: all 0.2s ease;
+        }
+        .bell-btn:hover { background: #1a252f; transform: scale(1.05); }
+        .bell-badge {
+            background: var(--fixed-bill); color: white; font-size: 11px; padding: 2px 7px;
+            border-radius: 10px; position: absolute; top: -5px; right: -5px; border: 2px solid white;
+        }
+
+        /* Navigation Tabs */
+        .tabs { display: flex; justify-content: center; margin-bottom: 30px; gap: 10px; flex-wrap: wrap; }
+        .tab-btn {
+            padding: 12px 24px; font-size: 15px; font-weight: bold; cursor: pointer;
+            background-color: #e0e0e0; border: none; border-radius: 30px; transition: all 0.3s ease; color: #7f8c8d;
+        }
+        .tab-btn.active { background-color: #2c3e50; color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Side Drawer Panels */
+        .drawer-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); z-index: 999; display: none; }
+        .drawer {
+            position: fixed; top: 0; right: -380px; width: 350px; height: 100%; background: white;
+            box-shadow: -5px 0 25px rgba(0,0,0,0.15); z-index: 1000; padding: 25px; box-sizing: border-box;
+            transition: right 0.3s ease-in-out; display: flex; flex-direction: column;
+        }
+        .drawer.open { right: 0; }
+        .drawer-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 15px; margin-bottom: 15px; }
+        .drawer-close { font-size: 24px; cursor: pointer; border: none; background: none; color: #7f8c8d; }
+        
+        .reminder-list-box { overflow-y: auto; flex-grow: 1; }
+        .reminder-card-item { background: #f8f9fa; border-left: 5px solid #ccc; padding: 12px; border-radius: 6px; margin-bottom: 12px; font-size: 13px; }
+        .reminder-card-item.overdue { border-left-color: var(--fixed-bill); background: #fdfcea; }
+        .reminder-card-item.urgent { border-left-color: var(--warning); background: #fffde6; }
+        
+        /* Toggle/Action Buttons */
+        .toggle-view-btn { background: #34495e; color: white; border: none; padding: 8px 15px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; margin-bottom: 10px; display: inline-flex; align-items: center; gap: 6px; }
+        .toggle-view-btn:hover { background: #2c3e50; }
+        .excel-dl-btn { background: #27ae60; color: white; border: none; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 15px; }
+        .excel-dl-btn:hover { background: #219653; transform: translateY(-1px); }
+
+        /* Layout Architecture */
+        .grid { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
+        @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+        .card { background: var(--card-bg); padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        label { display: block; font-weight: bold; margin: 12px 0 5px; font-size: 14px; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 14px; }
+        
+        .search-input { border: 2px solid var(--primary); background-color: #fff; font-weight: 500; margin-bottom: 15px; }
+        .search-summary { background-color: #e1f5fe; padding: 10px 15px; border-radius: 6px; font-weight: bold; margin-bottom: 15px; color: #0288d1; display: none; }
+        
+        button.submit-btn { width: 100%; background-color: #2c3e50; color: white; border: none; padding: 12px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 16px; margin-top: 15px; }
+
+        /* KPI Modules */
+        .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .metric-box { background: white; padding: 20px; border-radius: 10px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.02); border-top: 5px solid var(--primary); }
+        .metric-box.savings { border-top-color: var(--savings); }
+        .metric-box.bills { border-top-color: var(--fixed-bill); }
+        .metric-box.mother { border-top-color: var(--mother-color); }
+        .metric-box.hubby { border-top-color: var(--hubby-color); }
+        .metric-num { font-size: 22px; font-weight: bold; margin-top: 8px; }
+
+        /* Chart Components Layout */
+        .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; align-items: center; }
+        .chart-legend-list { list-style: none; padding: 0; margin: 0; }
+        .chart-legend-item { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 12px; cursor: pointer; padding: 4px; border-radius: 4px; }
+        .chart-legend-item:hover { background: #eee; }
+        .color-patch { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+        
+        .canvas-container { position: relative; display: inline-block; }
+        #canvasTooltip { position: absolute; background: rgba(44, 62, 80, 0.9); color: white; padding: 6px 10px; border-radius: 4px; font-size: 12px; pointer-events: none; display: none; z-index: 10; font-weight: bold; white-space: nowrap; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+
+        /* Cash Flow Track Component */
+        .cashflow-wrapper { background: #eee; border-radius: 8px; height: 24px; position: relative; margin-top: 10px; overflow: hidden; display: flex; }
+        .cashflow-fill { height: 100%; transition: width 0.3s ease; text-align: right; padding-right: 5px; box-sizing: border-box; color: white; font-size: 11px; font-weight: bold; display: flex; align-items: center; justify-content: flex-end; }
+
+        /* Collapsible State Controllers */
+        .collapsible-matrix-panel { display: none; margin-top: 15px; overflow-x: auto; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .clickable-row { cursor: pointer; transition: background 0.2s; }
+        .clickable-row:hover { background-color: #f1f2f6; }
+
+        /* Tables & Badges */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; font-size: 14px; }
+        th { background-color: #f8f9fa; color: #7f8c8d; }
+        .delete-btn { background: none; border: none; color: var(--fixed-bill); cursor: pointer; font-weight: bold; font-size: 16px; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; display: inline-block; }
+        
+        .cat-grocery { background-color: #ffeaa7; color: #d63031; }
+        .cat-produce { background-color: #e8f5e9; color: #2e7d32; }
+        .cat-kids { background-color: #dff9fb; color: #130cb7; }
+        .cat-emi { background-color: #ffcccb; color: #c0392b; }
+        .cat-cosmetics { background-color: #fce4ec; color: #c2185b; }
+        .cat-personal { background-color: #eccc68; color: #2f3542; }
+        .cat-other { background-color: #f1f2f6; color: #57606f; }
+
+        .status-paid { background-color: #e8f5e9; color: #2e7d32; }
+        .status-pending { background-color: #fff3cd; color: #856404; }
+        .status-urgent { background-color: #fdecea; color: #e74c3c; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <div class="header-area">
+        <h1>💸 Family Household Budget EcoHub</h1>
+        <button class="bell-btn" onclick="toggleDrawer(true)">
+            🔔 Reminders <span class="bell-badge" id="globalBellCount">0</span>
+        </button>
+    </div>
+
+    <div id="drawerOverlay" class="drawer-overlay" onclick="toggleDrawer(false)"></div>
+    <div id="reminderDrawer" class="drawer">
+        <div class="drawer-header">
+            <h3 style="margin:0;">🔔 Pending Schedules</h3>
+            <button class="drawer-close" onclick="toggleDrawer(false)">✕</button>
+        </div>
+        <div class="reminder-list-box" id="drawerReminderContainer"></div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('personalTab', this)">🧍 My Personal Tracker</button>
+        <button class="tab-btn" onclick="switchTab('hubbyTab', this)">🤵 Hubby's Tracker</button>
+        <button class="tab-btn" onclick="switchTab('motherTab', this)">👩 Mother's Fund Tracker</button>
+    </div>
+
+    <div id="personalTab" class="tab-content active">
+        <button class="excel-dl-btn" onclick="exportTabToExcel('personal')">📊 Export Personal Logs to Excel</button>
+        <div class="grid">
+            <div>
+                <div class="card">
+                    <h3>📋 Monthly Parameters Setup</h3>
+                    <label>Monthly Salary Credit (₹)</label>
+                    <input type="number" id="salary" placeholder="Enter your salary amount manually..." oninput="updateDashboard()">
+                    
+                    <label>Fixed Deductions (Rent, etc.) (₹)</label>
+                    <input type="number" id="fixed" placeholder="Enter fixed commitments..." oninput="updateDashboard()">
+                    
+                    <label>Target Monthly Savings Goal (₹)</label>
+                    <input type="number" id="targetSavings" placeholder="Enter savings goal targets..." oninput="updateDashboard()">
+
+                    <label style="margin-top:20px;">💼 Cash Flow Profile (Salary Used vs In Hand Balance)</label>
+                    <div class="cashflow-wrapper">
+                        <div id="cashflowSpent" class="cashflow-fill" style="background:var(--fixed-bill); width: 0%;"></div>
+                        <div id="cashflowSaved" class="cashflow-fill" style="background:var(--savings); width: 0%;"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>📅 Monthly Fixed Debts Settings</h3>
+                    <div style="max-height: 200px; overflow-y: auto;">
+                        <table style="font-size:12px; margin-top:0;">
+                            <thead><tr><th>Debt Item</th><th>Amt (₹)</th><th>Due Day No.</th></tr></thead>
+                            <tbody id="debtConfigBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>📝 Log Daily Expense</h3>
+                    <form id="expenseForm">
+                        <label>Date</label>
+                        <input type="date" id="expDate" required>
+                        <label>Description (Items bought)</label>
+                        <input type="text" id="expDesc" placeholder="e.g., Milk, Daycare payment" required>
+                        <label>Category Group</label>
+                        <select id="expCat">
+                            <option value="Daily Grocery">🛒 Daily Grocery</option>
+                            <option value="Fruits/Vegetables">🥦 Fruits/Vegetables</option>
+                            <option value="Kids/Education">🎒 Kids/Education</option>
+                            <option value="EMI">📉 EMI</option>
+                            <option value="Cosmetics">💄 Cosmetics</option>
+                            <option value="Personal">🧍 Personal / Kuri / Temple</option>
+                            <option value="Other">📦 Other Household Items</option>
+                        </select>
+                        <label>Amount Spent (₹)</label>
+                        <input type="number" id="expAmt" placeholder="₹" required>
+                        <button type="submit" class="submit-btn">Add to Logs</button>
+                    </form>
+                </div>
+            </div>
+
+            <div>
+                <div class="metrics">
+                    <div class="metric-box" style="border-top-color: #9b59b6;"><div>Days Till Salary</div><div class="metric-num" id="daysLeft">0</div></div>
+                    <div class="metric-box"><div>Allowed Daily Spending</div><div class="metric-num" id="dailyBudget" style="color: #2980b9;">₹0</div></div>
+                    <div class="metric-box savings"><div>Projected Savings</div><div class="metric-num" id="projSavings" style="color: var(--savings);">₹0</div></div>
+                    <div class="metric-box bills"><div>Total Personal Spent</div><div class="metric-num" id="totalSpent" style="color: var(--fixed-bill);">₹0</div></div>
+                </div>
+
+                <div class="card">
+                    <h3>📊 Category Spending Distribution Chart</h3>
+                    <p style="font-size:11px; color:#7f8c8d; margin-top:-5px;">💡 Move cursor over different chart sections to examine metrics. Click to filter logs.</p>
+                    <div class="chart-grid">
+                        <div style="text-align: center;">
+                            <div class="canvas-container">
+                                <canvas id="nativePieChart" width="180" height="180"></canvas>
+                                <div id="canvasTooltip"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <ul id="chartLegendBox" class="chart-legend-list"></ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>📊 Fixed Debts Execution Status Matrix</h3>
+                    <p style="font-size:11px; color:#7f8c8d; margin-top:-5px;">💡 Click the button below to expand the status summary and execute direct payments.</p>
+                    
+                    <button class="toggle-view-btn" onclick="toggleMatrixTableVisibility()">📂 View/Hide Matrix Table</button>
+                    
+                    <div id="collapsibleMatrixContainer" class="collapsible-matrix-panel">
+                        <table>
+                            <thead><tr><th>Debt Destination</th><th>Amount</th><th>Expected Due Date</th><th>Current Status</th></tr></thead>
+                            <tbody id="fixedDebtStatusBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>📊 Personal Running Ledger</h3>
+                    <input type="text" id="personalSearch" class="search-input" placeholder="🔍 Filter by description, date, or category group..." oninput="updateDashboard()">
+                    <div id="personalSearchSummary" class="search-summary"></div>
+                    <div style="overflow-x: auto;">
+                        <table>
+                            <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Action</th></tr></thead>
+                            <tbody id="expenseTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="hubbyTab" class="tab-content">
+        <button class="excel-dl-btn" onclick="exportTabToExcel('hubby')">📊 Export Hubby Statement to Excel</button>
+        <div class="grid">
+            <div>
+                <div class="card">
+                    <h3>💰 Cash Received From Hubby</h3>
+                    <form id="hubbyInboundForm">
+                        <label>Date Received</label>
+                        <input type="date" id="hubbyInDate" required>
+                        <label>Purpose / Note</label>
+                        <input type="text" id="hubbyInPurpose" placeholder="e.g., Given for domestic expenses" required>
+                        <label>Amount Received (₹)</label>
+                        <input type="number" id="hubbyInAmt" placeholder="₹" required>
+                        <button type="submit" class="submit-btn" style="background-color: var(--hubby-color);">Log Cash Received</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h3>💸 Spent From Hubby's Given Cash</h3>
+                    <form id="hubbyOutboundForm">
+                        <label>Date Spent</label>
+                        <input type="date" id="hubbyOutDate" required>
+                        <label>What purpose did you spend on?</label>
+                        <input type="text" id="hubbyOutDesc" placeholder="e.g., Paid helper, Bus fee" required>
+                        <label>Amount Spent (₹)</label>
+                        <input type="number" id="hubbyOutAmt" placeholder="₹" required>
+                        <button type="submit" class="submit-btn" style="background-color: #34495e;">Log Expense from his Cash</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h3>🚗 Expenses Made Directly by Hubby</h3>
+                    <form id="hubbyDirectForm">
+                        <label>Date</label>
+                        <input type="date" id="hubbyDirectDate" required>
+                        <label>Purpose</label>
+                        <input type="text" id="hubbyDirectDesc" placeholder="e.g., Bike Petrol" required>
+                        <label>Amount Spent (₹)</label>
+                        <input type="number" id="hubbyDirectAmt" placeholder="₹" required>
+                        <button type="submit" class="submit-btn" style="background-color: #7f8c8d;">Log Direct Spend</button>
+                    </form>
+                </div>
+            </div>
+
+            <div>
+                <div class="metrics">
+                    <div class="metric-box hubby"><div>Total Received from Him</div><div class="metric-num" id="hubbyTotalIn" style="color: var(--hubby-color);">₹0</div></div>
+                    <div class="metric-box bills"><div>Spent from his Cash</div><div class="metric-num" id="hubbyTotalOut" style="color: var(--fixed-bill);">₹0</div></div>
+                    <div class="metric-box savings"><div>His Cash Balance Left</div><div class="metric-num" id="hubbyBalance" style="color: var(--savings);">₹0</div></div>
+                    <div class="metric-box bills" style="border-top-color: #34495e;"><div>Total Spent by Hubby</div><div class="metric-num" id="hubbyGrandTotal" style="color: #2c3e50;">₹0</div></div>
+                </div>
+
+                <div class="card">
+                    <h3>📜 Hubby's Complete Statement</h3>
+                    <input type="text" id="hubbySearch" class="search-input" placeholder="🔍 Filter by purpose or date..." oninput="updateDashboard()">
+                    <div id="hubbySearchSummary" class="search-summary"></div>
+                    <div style="overflow-x: auto;">
+                        <table>
+                            <thead><tr><th>Date</th><th>Type</th><th>Purpose / Description</th><th>Amount</th><th>Action</th></tr></thead>
+                            <tbody id="hubbyTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="motherTab" class="tab-content">
+        <button class="excel-dl-btn" onclick="exportTabToExcel('mother')">📊 Export Mother Fund Statement to Excel</button>
+        <div class="grid">
+            <div>
+                <div class="card">
+                    <h3>💰 Received From Mother</h3>
+                    <form id="motherInboundForm">
+                        <label>Date Received</label>
+                        <input type="date" id="momInDate" required>
+                        <label>Purpose / Note</label>
+                        <input type="text" id="momInPurpose" placeholder="e.g., Monthly support" required>
+                        <label>Amount Given (₹)</label>
+                        <input type="number" id="momInAmt" placeholder="₹" required>
+                        <button type="submit" class="submit-btn" style="background-color: var(--mother-color);">Log Money Received</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h3>💸 Spend From Mother's Fund</h3>
+                    <form id="motherOutboundForm">
+                        <label>Date Spent</label>
+                        <input type="date" id="momOutDate" required>
+                        <label>What did you buy?</label>
+                        <input type="text" id="momOutDesc" placeholder="e.g., Mandir contribution" required>
+                        <label>Amount Spent (₹)</label>
+                        <input type="number" id="momOutAmt" placeholder="₹" required>
+                        <button type="submit" class="submit-btn" style="background-color: #34495e;">Log Expense</button>
+                    </form>
+                </div>
+            </div>
+
+            <div>
+                <div class="metrics">
+                    <div class="metric-box mother"><div>Total Given by Mother</div><div class="metric-num" id="momTotalIn" style="color: var(--mother-color);">₹0</div></div>
+                    <div class="metric-box bills"><div>Total Spent From It</div><div class="metric-num" id="momTotalOut" style="color: var(--fixed-bill);">₹0</div></div>
+                    <div class="metric-box savings"><div>In-Hand Balance Due</div><div class="metric-num" id="momBalance" style="color: var(--savings);">₹0</div></div>
+                </div>
+
+                <div class="card">
+                    <h3>📜 Mother's Fund Ledger</h3>
+                    <input type="text" id="motherSearch" class="search-input" placeholder="🔍 Filter by description or date..." oninput="updateDashboard()">
+                    <div id="motherSearchSummary" class="search-summary"></div>
+                    <div style="overflow-x: auto;">
+                        <table>
+                            <thead><tr><th>Date</th><th>Type</th><th>Purpose / Description</th><th>Amount</th><th>Action</th></tr></thead>
+                            <tbody id="motherTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let expenses = JSON.parse(localStorage.getItem('in_expenses')) || [];
+    let motherLogs = JSON.parse(localStorage.getItem('mom_logs')) || [];
+    let hubbyLogs = JSON.parse(localStorage.getItem('hubby_master_logs')) || [];
+    
+    // Track dynamic chart coordinates for handling precision color hover effects
+    let chartSlicesMetadata = [];
+
+    let targetFixedDebts = JSON.parse(localStorage.getItem('debts_config')) || [
+        { name: "Daycare", amt: 4500, dueDay: 5, cat: "Kids/Education" },
+        { name: "Amm Kuri", amt: 2600, dueDay: 10, cat: "Personal" },
+        { name: "Bus Fee", amt: 1600, dueDay: 5, cat: "Kids/Education" },
+        { name: "Scooty EMI", amt: 4000, dueDay: 7, cat: "EMI" },
+        { name: "Kalari", amt: 1000, dueDay: 10, cat: "Personal" },
+        { name: "Tution", amt: 800, dueDay: 10, cat: "Kids/Education" },
+        { name: "Naga Temple", amt: 130, dueDay: 1, cat: "Personal" },
+        { name: "Vishnu Temple", amt: 500, dueDay: 1, cat: "Personal" },
+        { name: "Mahavishnu Temple", amt: 500, dueDay: 1, cat: "Personal" },
+        { name: "Shiva Temple", amt: 500, dueDay: 1, cat: "Personal" },
+        { name: "Njattuvetty Temple", amt: 500, dueDay: 1, cat: "Personal" }
+    ];
+
+    document.getElementById('expDate').valueAsDate = new Date();
+    document.getElementById('momInDate').valueAsDate = new Date();
+    document.getElementById('momOutDate').valueAsDate = new Date();
+    document.getElementById('hubbyInDate').valueAsDate = new Date();
+    document.getElementById('hubbyOutDate').valueAsDate = new Date();
+    document.getElementById('hubbyDirectDate').valueAsDate = new Date();
+
+    const badgeMap = {
+        "Daily Grocery": "cat-grocery", "Fruits/Vegetables": "cat-produce",
+        "Kids/Education": "cat-kids", "EMI": "cat-emi",
+        "Cosmetics": "cat-cosmetics", "Personal": "cat-personal", "Other": "cat-other"
+    };
+
+    const colorMap = {
+        "Daily Grocery": "#ffeaa7", "Fruits/Vegetables": "#e8f5e9",
+        "Kids/Education": "#dff9fb", "EMI": "#ffcccb",
+        "Cosmetics": "#fce4ec", "Personal": "#eccc68", "Other": "#f1f2f6"
+    };
+
+    function toggleDrawer(open) {
+        const overlay = document.getElementById('drawerOverlay');
+        const drawer = document.getElementById('reminderDrawer');
+        if(open) { overlay.style.display = "block"; setTimeout(()=>drawer.classList.add('open'), 10); } 
+        else { drawer.classList.remove('open'); setTimeout(()=>overlay.style.display="none", 300); }
+    }
+
+    function toggleMatrixTableVisibility() {
+        const pnl = document.getElementById('collapsibleMatrixContainer');
+        pnl.style.display = (pnl.style.display === "block") ? "none" : "block";
+    }
+
+    // Dynamic Excel Data Sheet Generation Module
+    function exportTabToExcel(accountType) {
+        let excelRows = [];
+        let filename = "Statement.xls";
+        const currentMonthName = new Date().toLocaleString('en-US', {month: 'long'});
+        
+        if (accountType === 'personal') {
+            filename = `My_Personal_Ledger_${currentMonthName}.xls`;
+            excelRows.push(["Date Spent", "Expense Category Group", "Description Details", "Amount Logged (INR)"]);
+            expenses.forEach(e => excelRows.push([e.date, e.cat, e.desc, e.amt]));
+        } else if (accountType === 'hubby') {
+            filename = `Hubby_Cash_Ledger_${currentMonthName}.xls`;
+            excelRows.push(["Transaction Date", "Activity Classification Type", "Purpose / Note Description", "Amount Vector (INR)"]);
+            hubbyLogs.forEach(h => excelRows.push([h.date, h.type, h.desc, h.amt]));
+        } else if (accountType === 'mother') {
+            filename = `Mother_Fund_Ledger_${currentMonthName}.xls`;
+            excelRows.push(["Transaction Date", "Cash Type", "Purpose Reference Notes", "Amount Invoiced (INR)"]);
+            motherLogs.forEach(m => excelRows.push([m.date, m.type, m.desc, m.amt]));
+        }
+
+        let htmlString = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"><style>td{mso-number-format:"\\#\\,\\#\\#0\\.00"; text-align:left;} .header{background-color:#2c3e50; color:white; font-weight:bold;}</style></head><body><table>';
+        
+        excelRows.forEach((row, rIdx) => {
+            htmlString += '<tr>';
+            row.forEach(cell => {
+                let cls = rIdx === 0 ? ' class="header"' : '';
+                htmlString += `<td${cls}>${cell}</td>`;
+            });
+            htmlString += '</tr>';
+        });
+        htmlString += '</table></body></html>';
+
+        const blob = new Blob([htmlString], { type: "application/vnd.ms-excel;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    function switchTab(tabId, btn) {
+        document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    function initDebtConfigUI() {
+        const body = document.getElementById('debtConfigBody'); body.innerHTML = '';
+        targetFixedDebts.forEach((debt, index) => {
+            const row = document.createElement('tr');
+            row.innerHTML = `<td><b>${debt.name}</b></td><td>₹${debt.amt}</td><td><input type="number" min="1" max="31" style="padding:4px;" value="${debt.dueDay}" onchange="updateDebtDay(${index}, this.value)"></td>`;
+            body.appendChild(row);
+        });
+    }
+
+    function updateDebtDay(index, value) {
+        targetFixedDebts[index].dueDay = parseInt(value) || 1;
+        localStorage.setItem('debts_config', JSON.stringify(targetFixedDebts));
+        updateDashboard();
+    }
+
+    function filterByCategoryViaChart(catName) {
+        const searchBox = document.getElementById('personalSearch');
+        searchBox.value = catName;
+        updateDashboard();
+        searchBox.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // Direct Form Actions
+    document.getElementById('expenseForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        expenses.push({ id: Date.now(), date: document.getElementById('expDate').value, desc: document.getElementById('expDesc').value, cat: document.getElementById('expCat').value, amt: parseFloat(document.getElementById('expAmt').value) });
+        localStorage.setItem('in_expenses', JSON.stringify(expenses)); this.reset(); document.getElementById('expDate').valueAsDate = new Date(); updateDashboard();
+    });
+
+    document.getElementById('motherInboundForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        motherLogs.push({ id: Date.now(), type: 'RECEIVED', date: document.getElementById('momInDate').value, desc: document.getElementById('momInPurpose').value, amt: parseFloat(document.getElementById('momInAmt').value) });
+        localStorage.setItem('mom_logs', JSON.stringify(motherLogs)); this.reset(); document.getElementById('momInDate').valueAsDate = new Date(); updateDashboard();
+    });
+
+    document.getElementById('motherOutboundForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        motherLogs.push({ id: Date.now(), type: 'SPENT', date: document.getElementById('momOutDate').value, desc: document.getElementById('momOutDesc').value, amt: parseFloat(document.getElementById('momOutAmt').value) });
+        localStorage.setItem('mom_logs', JSON.stringify(motherLogs)); this.reset(); document.getElementById('momOutDate').valueAsDate = new Date(); updateDashboard();
+    });
+
+    document.getElementById('hubbyInboundForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        hubbyLogs.push({ id: Date.now(), type: 'RECEIVED', date: document.getElementById('hubbyInDate').value, desc: document.getElementById('hubbyInPurpose').value, amt: parseFloat(document.getElementById('hubbyInAmt').value) });
+        localStorage.setItem('hubby_master_logs', JSON.stringify(hubbyLogs)); this.reset(); document.getElementById('hubbyInDate').valueAsDate = new Date(); updateDashboard();
+    });
+
+    document.getElementById('hubbyOutboundForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        hubbyLogs.push({ id: Date.now(), type: 'SPENT_FROM_CASH', date: document.getElementById('hubbyOutDate').value, desc: document.getElementById('hubbyOutDesc').value, amt: parseFloat(document.getElementById('hubbyOutAmt').value) });
+        localStorage.setItem('hubby_master_logs', JSON.stringify(hubbyLogs)); this.reset(); document.getElementById('hubbyOutDate').valueAsDate = new Date(); updateDashboard();
+    });
+
+    document.getElementById('hubbyDirectForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        hubbyLogs.push({ id: Date.now(), type: 'DIRECT_SPEND', date: document.getElementById('hubbyDirectDate').value, desc: document.getElementById('hubbyDirectAmt').value, amt: parseFloat(document.getElementById('hubbyDirectAmt').value) });
+        localStorage.setItem('hubby_master_logs', JSON.stringify(hubbyLogs)); this.reset(); document.getElementById('hubbyDirectDate').valueAsDate = new Date(); updateDashboard();
+    });
+
+    function deletePersonal(id) { expenses = expenses.filter(exp => exp.id !== id); localStorage.setItem('in_expenses', JSON.stringify(expenses)); updateDashboard(); }
+    function deleteMomLog(id) { motherLogs = motherLogs.filter(log => log.id !== id); localStorage.setItem('mom_logs', JSON.stringify(motherLogs)); updateDashboard(); }
+    function deleteHubbyLog(id) { hubbyLogs = hubbyLogs.filter(log => log.id !== id); localStorage.setItem('hubby_master_logs', JSON.stringify(hubbyLogs)); updateDashboard(); }
+
+    function processDirectBillPayment(idx, sourceFund) {
+        const debtItem = targetFixedDebts[idx];
+        const todayStr = new Date().toISOString().split('T')[0];
+        const itemDescription = `${debtItem.name} Bill`;
+
+        if (sourceFund === 'personal') {
+            expenses.push({ id: Date.now(), date: todayStr, desc: itemDescription, cat: debtItem.cat, amt: debtItem.amt });
+            localStorage.setItem('in_expenses', JSON.stringify(expenses));
+        } else if (sourceFund === 'hubby') {
+            hubbyLogs.push({ id: Date.now(), type: 'SPENT_FROM_CASH', date: todayStr, desc: itemDescription, amt: debtItem.amt });
+            localStorage.setItem('hubby_master_logs', JSON.stringify(hubbyLogs));
+        } else if (sourceFund === 'mother') {
+            motherLogs.push({ id: Date.now(), type: 'SPENT', date: todayStr, desc: itemDescription, amt: debtItem.amt });
+            localStorage.setItem('mom_logs', JSON.stringify(motherLogs));
+        }
+
+        alert(`✅ Processed payment for ${debtItem.name}!`);
+        updateDashboard();
+    }
+
+    // CANVAS MOUSE INTERACTION LISTENER HOVER CORE ENGINE
+    const canvasElement = document.getElementById('nativePieChart');
+    const tooltipElement = document.getElementById('canvasTooltip');
+
+    canvasElement.addEventListener('mousemove', function(e) {
+        const rect = canvasElement.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+
+        // Calculate distances from the canvas middle center coordinates (90, 90)
+        const dx = mouseX - 90;
+        const dy = mouseY - 90;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        // Radius constraint matching arc length (80px)
+        if (distance > 80) {
+            tooltipElement.style.display = 'none';
+            return;
+        }
+
+        // Get polar coordinates angle profile in radians
+        let angle = Math.atan2(dy, dx);
+        if (angle < 0) angle += 2 * Math.PI; 
+
+        let matchFound = false;
+        for (let slice of chartSlicesMetadata) {
+            if (angle >= slice.start && angle <= slice.end) {
+                tooltipElement.style.display = 'block';
+                tooltipElement.style.left = (mouseX + 15) + 'px';
+                tooltipElement.style.top = (mouseY + 15) + 'px';
+                tooltipElement.innerHTML = `${slice.category}<br/>₹${slice.amount.toLocaleString('en-IN')} (${slice.percentage}%)`;
+                matchFound = true;
+                break;
+            }
+        }
+        if (!matchFound) tooltipElement.style.display = 'none';
+    });
+
+    canvasElement.addEventListener('mouseleave', () => tooltipElement.style.display = 'none');
+    
+    // Direct slice click activation mapping
+    canvasElement.addEventListener('click', function(e) {
+        const rect = canvasElement.getBoundingClientRect();
+        const dx = (e.clientX - rect.left) - 90;
+        const dy = (e.clientY - rect.top) - 90;
+        if (Math.sqrt(dx * dx + dy * dy) > 80) return;
+
+        let angle = Math.atan2(dy, dx);
+        if (angle < 0) angle += 2 * Math.PI;
+
+        for (let slice of chartSlicesMetadata) {
+            if (angle >= slice.start && angle <= slice.end) {
+                filterByCategoryViaChart(slice.category);
+                break;
+            }
+        }
+    });
+
+    // RENDER PROCESSING AND LOGIC CORE ENGINE
+    function updateDashboard() {
+        const today = new Date();
+        const currentYear = today.getFullYear();
+        const currentMonth = today.getMonth();
+        const currentDayNo = today.getDate();
+
+        const lastDayOfMonth = new Date(currentYear, currentMonth + 1, 0);
+        const daysLeft = Math.max(Math.ceil((lastDayOfMonth.getTime() - today.getTime()) / (1000 * 3600 * 24)) + 1, 1);
+        document.getElementById('daysLeft').innerText = daysLeft + " Days";
+
+        const pSearch = document.getElementById('personalSearch').value.toLowerCase().trim();
+        const hSearch = document.getElementById('hubbySearch').value.toLowerCase().trim();
+        const mSearch = document.getElementById('motherSearch').value.toLowerCase().trim();
+
+        const allSpendsThisMonth = [
+            ...expenses.map(e => ({desc: e.desc, amt: e.amt, date: e.date})),
+            ...motherLogs.filter(l => l.type === 'SPENT').map(e => ({desc: e.desc, amt: e.amt, date: e.date})),
+            ...hubbyLogs.filter(l => l.type === 'SPENT_FROM_CASH' || l.type === 'DIRECT_SPEND').map(e => ({desc: e.desc, amt: e.amt, date: e.date}))
+        ].filter(exp => {
+            const d = new Date(exp.date);
+            return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+        });
+
+        const drawerContainer = document.getElementById('drawerReminderContainer');
+        const matrixBody = document.getElementById('fixedDebtStatusBody');
+        drawerContainer.innerHTML = '';
+        matrixBody.innerHTML = '';
+        
+        let pendingNotificationCount = 0;
+
+        targetFixedDebts.forEach((debt, idx) => {
+            const isPaid = allSpendsThisMonth.some(exp => exp.desc.toLowerCase().includes(debt.name.toLowerCase()));
+            const targetDueDate = new Date(currentYear, currentMonth, debt.dueDay);
+            const dateString = targetDueDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+            
+            let statusBadge = '';
+            let cardClass = '';
+            const daysDiff = debt.dueDay - currentDayNo;
+
+            if (isPaid) {
+                statusBadge = `<span class="badge status-paid">✓ Paid</span>`;
+            } else {
+                pendingNotificationCount++;
+                if (daysDiff < 0) { statusBadge = `<span class="badge status-urgent">⚠️ Overdue</span>`; cardClass = 'overdue'; } 
+                else if (daysDiff <= 3) { statusBadge = `<span class="badge status-urgent">⏳ Urgent</span>`; cardClass = 'urgent'; } 
+                else { statusBadge = `<span class="badge status-pending">🕒 Pending</span>`; }
+
+                const remCard = document.createElement('div');
+                remCard.className = `reminder-card-item ${cardClass}`;
+                remCard.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; font-weight:bold;"><span>${debt.name}</span><span style="color:var(--fixed-bill)">₹${debt.amt}</span></div>
+                    <div style="margin-top:4px; color:#555;">Due Date: ${dateString} (${daysDiff < 0 ? 'Overdue!' : daysDiff + ' days left'})</div>
+                    <select style="margin-top:8px; font-size:11px;" onchange="processDirectBillPayment(${idx}, this.value); this.value=''">
+                        <option value="">⚡ Click to Pay Now --</option>
+                        <option value="personal">My Personal Balance</option>
+                        <option value="hubby">Hubby's Cash Wallet</option>
+                        <option value="mother">Mother's Wallet Fund</option>
+                    </select>
+                `;
+                drawerContainer.appendChild(remCard);
+            }
+
+            const row = document.createElement('tr');
+            row.className = "clickable-row";
+            row.onclick = () => toggleDrawer(true);
+            row.innerHTML = `<td><b>${debt.name}</b></td><td>₹${debt.amt.toLocaleString('en-IN')}</td><td>${dateString}</td><td>${statusBadge}</td>`;
+            matrixBody.appendChild(row);
+        });
+
+        document.getElementById('globalBellCount').innerText = pendingNotificationCount;
+        if(pendingNotificationCount === 0) drawerContainer.innerHTML = `<div style="text-align:center; color:#7f8c8d; margin-top:40px;">🎉 All bills cleared for this month!</div>`;
+
+        // --- 1. PERSONAL FINANCES CALCULATOR MODULE ---
+        const salary = parseFloat(document.getElementById('salary').value) || 0;
+        const fixed = parseFloat(document.getElementById('fixed').value) || 0;
+        const targetSavings = parseFloat(document.getElementById('targetSavings').value) || 0;
+        const totalSpentAll = expenses.reduce((sum, exp) => sum + exp.amt, 0);
+        
+        document.getElementById('totalSpent').innerText = `₹${totalSpentAll.toLocaleString('en-IN')}`;
+        const remainingPool = (salary - fixed - targetSavings) - totalSpentAll;
+        document.getElementById('dailyBudget').innerText = `₹${salary > 0 ? Math.max(0, Math.round(remainingPool / daysLeft)).toLocaleString('en-IN') : 0}`;
+        document.getElementById('projSavings').innerText = `₹${salary > 0 ? (salary - fixed - totalSpentAll).toLocaleString('en-IN') : 0}`;
+
+        // Compute Cash Flow Metrics Profile
+        const spentPercent = salary > 0 ? Math.min(100, (totalSpentAll / salary) * 100) : 0;
+        const remainingPercent = salary > 0 ? Math.max(0, 100 - spentPercent) : 0;
+        document.getElementById('cashflowSpent').style.width = spentPercent + "%";
+        document.getElementById('cashflowSpent').innerText = spentPercent > 15 ? `Spent ₹${totalSpentAll}` : '';
+        document.getElementById('cashflowSaved').style.width = remainingPercent + "%";
+        document.getElementById('cashflowSaved').innerText = remainingPercent > 15 ? `In-Hand ₹${Math.max(0, salary - totalSpentAll)}` : '';
+
+        let categoryTotals = {};
+        let personalFilterSum = 0;
+        const tbody = document.getElementById('expenseTableBody'); tbody.innerHTML = '';
+        
+        expenses.sort((a,b) => new Date(b.date) - new Date(a.date)).forEach(exp => {
+            if (!categoryTotals[exp.cat]) categoryTotals[exp.cat] = 0;
+            categoryTotals[exp.cat] += exp.amt;
+
+            if (pSearch === "" || exp.desc.toLowerCase().includes(pSearch) || exp.date.includes(pSearch) || exp.cat.toLowerCase().includes(pSearch)) {
+                if (pSearch !== "") personalFilterSum += exp.amt;
+                const row = document.createElement('tr');
+                row.innerHTML = `<td>${exp.date}</td><td><span class="badge ${badgeMap[exp.cat] || 'cat-other'}">${exp.cat}</span></td><td>${exp.desc}</td><td><b>₹${exp.amt.toLocaleString('en-IN')}</b></td><td><button class="delete-btn" onclick="deletePersonal(${exp.id})">✕</button></td>`;
+                tbody.appendChild(row);
+            }
+        });
+        const pSummaryBox = document.getElementById('personalSearchSummary');
+        pSummaryBox.style.display = pSearch !== "" ? "block" : "none"; pSummaryBox.innerText = `🎯 Filter Tally: ₹${personalFilterSum.toLocaleString('en-IN')}`;
+
+        // --- NATIVE CANVAS PIE CHART RENDERING ENGINE WITH HOVER METADATA CACHE ---
+        const canvas = document.getElementById('nativePieChart');
+        const ctx = canvas.getContext('2d');
+        const legendBox = document.getElementById('chartLegendBox');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        legendBox.innerHTML = '';
+        
+        chartSlicesMetadata = []; 
+        const chartTotal = Object.values(categoryTotals).reduce((a, b) => a + b, 0);
+
+        if (chartTotal === 0) {
+            ctx.fillStyle = "#bdc3c7"; ctx.beginPath(); ctx.arc(90, 90, 80, 0, 2 * Math.PI); ctx.fill();
+            legendBox.innerHTML = `<li style="font-size:12px; color:#7f8c8d; text-align:center; padding-top:20px;">No expense data logged yet</li>`;
+        } else {
+            let startAngle = 0;
+            Object.keys(categoryTotals).forEach(cat => {
+                const amt = categoryTotals[cat];
+                const sliceAngle = (amt / chartTotal) * 2 * Math.PI;
+                const color = colorMap[cat] || "#f1f2f6";
+                const endAngle = startAngle + sliceAngle;
+                const pct = Math.round((amt / chartTotal) * 100);
+
+                // Cache metrics data configuration parameters for tracking mouse interactions
+                chartSlicesMetadata.push({ start: startAngle, end: endAngle, category: cat, amount: amt, percentage: pct });
+
+                ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(90, 90);
+                ctx.arc(90, 90, 80, startAngle, endAngle); ctx.closePath(); ctx.fill();
+                startAngle = endAngle;
+
+                const li = document.createElement('li');
+                li.className = "chart-legend-item";
+                li.style.cursor = "pointer";
+                li.onclick = () => filterByCategoryViaChart(cat);
+                li.innerHTML = `<span class="color-patch" style="background:${color}; border: 1px solid #ccc;"></span> <b>${cat}:</b> ₹${amt.toLocaleString('en-IN')} (${pct}%)`;
+                legendBox.appendChild(li);
+            });
+        }
+
+        // --- 2. HUBBY TAB CALC ---
+        const totalHubbyIn = hubbyLogs.filter(l => l.type === 'RECEIVED').reduce((sum, l) => sum + l.amt, 0);
+        const totalHubbyOutCash = hubbyLogs.filter(l => l.type === 'SPENT_FROM_CASH').reduce((sum, l) => sum + l.amt, 0);
+        const totalHubbyDirect = hubbyLogs.filter(l => l.type === 'DIRECT_SPEND').reduce((sum, l) => sum + l.amt, 0);
+        document.getElementById('hubbyTotalIn').innerText = `₹${totalHubbyIn.toLocaleString('en-IN')}`;
+        document.getElementById('hubbyTotalOut').innerText = `₹${totalHubbyOutCash.toLocaleString('en-IN')}`;
+        document.getElementById('hubbyBalance').innerText = `₹${(totalHubbyIn - totalHubbyOutCash).toLocaleString('en-IN')}`;
+        document.getElementById('hubbyGrandTotal').innerText = `₹${(totalHubbyOutCash + totalHubbyDirect).toLocaleString('en-IN')}`;
+
+        let hubbyFilterSum = 0;
+        const hubbyTbody = document.getElementById('hubbyTableBody'); hubbyTbody.innerHTML = '';
+        hubbyLogs.sort((a,b) => new Date(b.date) - new Date(a.date)).forEach(log => {
+            if (hSearch === "" || log.desc.toLowerCase().includes(hSearch) || log.date.includes(hSearch)) {
+                if (hSearch !== "" && log.type !== 'RECEIVED') hubbyFilterSum += log.amt;
+                const row = document.createElement('tr');
+                let typeBadge = '', color = '#2c3e50', prefix = '';
+                if (log.type === 'RECEIVED') { typeBadge = `<span class="badge" style="background:#e8f5e9; color:#2e7d32;">📥 Cash Received</span>`; color = '#2e7d32'; prefix = '+'; } 
+                else if (log.type === 'SPENT_FROM_CASH') { typeBadge = `<span class="badge" style="background:#fff3cd; color:#856404;">📤 Spent Cash</span>`; color = '#c0392b'; prefix = '-'; } 
+                else { typeBadge = `<span class="badge" style="background:#e2e3e5; color:#383d41;">🚗 Direct Spend</span>`; color = '#7f8c8d'; prefix = '•'; }
+                row.innerHTML = `<td>${log.date}</td><td>${typeBadge}</td><td>${log.desc}</td><td style="color: ${color}; font-weight:bold;">${prefix} ₹${log.amt.toLocaleString('en-IN')}</td><td><button class="delete-btn" onclick="deleteHubbyLog(${log.id})">✕</button></td>`;
+                hubbyTbody.appendChild(row);
+            }
+        });
+        const hSummaryBox = document.getElementById('hubbySearchSummary'); hSummaryBox.style.display = hSearch !== "" ? "block" : "none"; hSummaryBox.innerText = `🎯 Filter Tally: ₹${hubbyFilterSum.toLocaleString('en-IN')}`;
+
+        // --- 3. MOTHER TAB CALC ---
+        const totalMomIn = motherLogs.filter(l => l.type === 'RECEIVED').reduce((sum, l) => sum + l.amt, 0);
+        const totalMomOut = motherLogs.filter(l => l.type === 'SPENT').reduce((sum, l) => sum + l.amt, 0);
+        document.getElementById('momTotalIn').innerText = `₹${totalMomIn.toLocaleString('en-IN')}`;
+        document.getElementById('momTotalOut').innerText = `₹${totalMomOut.toLocaleString('en-IN')}`;
+        document.getElementById('momBalance').innerText = `₹${(totalMomIn - totalMomOut).toLocaleString('en-IN')}`;
+
+        let momFilterSum = 0;
+        const momTbody = document.getElementById('motherTableBody'); momTbody.innerHTML = '';
+        motherLogs.sort((a,b) => new Date(b.date) - new Date(a.date)).forEach(log => {
+            if (mSearch === "" || log.desc.toLowerCase().includes(mSearch) || log.date.includes(mSearch)) {
+                if (mSearch !== "" && log.type === 'SPENT') momFilterSum += log.amt;
+                const row = document.createElement('tr');
+                const typeBadge = log.type === 'RECEIVED' ? `<span class="badge" style="background:#e8f5e9; color:#2e7d32;">📥 Received</span>` : `<span class="badge" style="background:#ffeaa7; color:#d63031;">📤 Spent</span>`;
+                row.innerHTML = `<td>${log.date}</td><td>${typeBadge}</td><td>${log.desc}</td><td style="color: ${log.type === 'RECEIVED' ? '#2e7d32' : '#c0392b'}; font-weight:bold;">${log.type === 'RECEIVED' ? '+' : '-'} ₹${log.amt.toLocaleString('en-IN')}</td><td><button class="delete-btn" onclick="deleteMomLog(${log.id})">✕</button></td>`;
+                momTbody.appendChild(row);
+            }
+        });
+        const mSummaryBox = document.getElementById('motherSearchSummary'); mSummaryBox.style.display = mSearch !== "" ? "block" : "none"; mSummaryBox.innerText = `🎯 Filter Tally: ₹${momFilterSum.toLocaleString('en-IN')}`;
+    }
+
+    initDebtConfigUI();
+    updateDashboard();
+</script>
+</body>
+</html>
